@@ -12,14 +12,11 @@ jobs:
       - name: Code checkout
         uses: actions/checkout@v4
 
-      # Repo ke root mein koi .zip ho toh use apne aap khol deta hai.
-      # Zip na ho toh maan leta hai ki project ke files seedhe root mein hain.
       - name: Zip ho toh automatic extract
         id: src
         run: |
           ZIP=$(find . -maxdepth 1 -name '*.zip' | head -n 1)
           if [ -n "$ZIP" ]; then
-            echo "Zip mila: $ZIP"
             mkdir -p _src
             unzip -q -o "$ZIP" -d _src
             SETTINGS=$(find _src -name settings.gradle.kts | head -n 1)
@@ -31,7 +28,6 @@ jobs:
           else
             DIR=.
           fi
-          echo "Project folder: $DIR"
           echo "dir=$DIR" >> "$GITHUB_OUTPUT"
 
       - name: Java 17 set up
@@ -39,9 +35,6 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-
-      - name: Android SDK set up
-        uses: android-actions/setup-android@v3
 
       - name: Gradle set up
         uses: gradle/actions/setup-gradle@v4
