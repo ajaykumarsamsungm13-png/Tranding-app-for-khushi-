@@ -1,0 +1,62 @@
+name: Build APK
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Code checkout
+        uses: actions/checkout@v4
+
+      # Repo ke root mein koi .zip ho toh use apne aap khol deta hai.
+      # Zip na ho toh maan leta hai ki project ke files seedhe root mein hain.
+      - name: Zip ho toh automatic extract
+        id: src
+        run: |
+          ZIP=$(find . -maxdepth 1 -name '*.zip' | head -n 1)
+          if [ -n "$ZIP" ]; then
+            echo "Zip mila: $ZIP"
+            mkdir -p _src
+            unzip -q -o "$ZIP" -d _src
+            SETTINGS=$(find _src -name settings.gradle.kts | head -n 1)
+            if [ -z "$SETTINGS" ]; then
+              echo "Zip ke andar settings.gradle.kts nahi mila" >&2
+              exit 1
+            fi
+            DIR=$(dirname "$SETTINGS")
+          else
+            DIR=.
+          fi
+          echo "Project folder: $DIR"
+          echo "dir=$DIR" >> "$GITHUB_OUTPUT"
+
+      - name: Java 17 set up
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Android SDK set up
+        uses: android-actions/setup-android@v3
+
+      - name: Gradle set up
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+          build-root-directory: ${{ steps.src.outputs.dir }}
+
+      - name: Debug APK build
+        working-directory: ${{ steps.src.outputs.dir }}
+        run: gradle assembleDebug --stacktrace
+
+      - name: APK upload
+        uses: actions/upload-artifact@v4
+        with:
+          name: TradeGuru-for-Khushi-debug-apk
+          path: ${{ steps.src.outputs.dir }}/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          
